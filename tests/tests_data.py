@@ -4,10 +4,22 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-import numpy as np
 import pandas as pd
+import numpy as np
+import torch.nn as nn
+import torch
 import pytest
-from src.data import load_and_split, scale_features, get_gan_training_data
+
+from src.data import (
+    load_and_split, 
+    scale_features, 
+    get_gan_training_data,
+    generate_fake_frauds
+)
+
+# ===============================
+# fixture 
+# ===============================
 
 @pytest.fixture
 def dummy_data_path(tmp_path):
@@ -27,6 +39,17 @@ def dummy_data_path(tmp_path):
     
     return filepath
 
+class DummyGenerator(nn.Module):
+    def __init__(self, latent_dim, output_dim):
+        super().__init__()
+        self.net = nn.Linear(latent_dim, output_dim)
+        
+    def forward(self, x):
+        return self.net(x)
+
+# ===============================
+# tests 
+# ===============================
 
 def test_load_and_split_stratification(dummy_data_path):
     X_train, X_test, y_train, y_test = load_and_split(
@@ -46,10 +69,23 @@ def test_load_and_split_stratification(dummy_data_path):
     assert np.isclose(test_fraud_ratio, 0.0017, atol=1e-3)
 
 def test_get_gan_training_data(dummy_data_path):
-    X_train, X_test, y_train, y_test = load_and_split(dummy_data_path)
-    X_train_scaled, _, _ = scale_features(X_train, X_test)
+    X_train, X_test, y_train, _ = load_and_split(dummy_data_path)
+    X_train_scaled, _ = scale_features(X_train, X_test)
     
     X_train_frauds = get_gan_training_data(X_train_scaled, y_train)
     
     assert len(X_train_frauds) == y_train.sum()
     assert X_train_frauds.shape[1] == X_train.shape[1]
+
+def test_generate_fake_frauds():
+    latent_dim = 10
+    output_dim = 5
+    num_samples = 100
+    device = torch.device("cpu")
+    
+    generator = DummyGenerator(latent_dim, output_dim)
+    
+    fake_frauds = generate_fake_frauds(generator, num_samples, latent_dim, device)
+    
+    assert isinstance(fake_frauds, np.ndarray)
+    assert fake_frauds.shape == (num_samples, output_dim)
