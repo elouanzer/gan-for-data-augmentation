@@ -1,0 +1,6 @@
+scikit-learn==1.9.0
+lightgbm==4.6.0
+tqdm==4.68.2
+matplotlib==3.11.0
+pandas==3.0.3
+seaborn==.13.2
