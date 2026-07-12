@@ -1,5 +1,7 @@
+import pandas as pd
 import numpy as np
 from scipy.stats import ks_2samp
+from sklearn.metrics import f1_score, recall_score, roc_auc_score, precision_score, accuracy_score
 
 def evaluate_distributions(real_data, fake_data):
     """
@@ -63,3 +65,23 @@ def evaluate_correlations(real_data, fake_data):
     mean_corr_error = np.mean(matrix_diff)
     
     return mean_corr_error
+
+def metrics_dataframe(model, X_test, y_true):
+    """
+    Compute useful metrics for a sklearn-like model.
+
+    Args:
+        model (sklearn-like model): the model.
+        X_test (pd.DataFrame): X for test.
+        y_true (pd.Series): the ground truth y.
+    Returns:
+        metrics (dict, (metric_name, metric_value)): metrics to evaluate the current model. 
+    """
+    y_pred = model.predict(X_test)
+    return {
+        "recall": recall_score(y_true, y_pred),
+        "f1 score": f1_score(y_true, y_pred),
+        "roc auc": roc_auc_score(y_true, y_pred),
+        "precision score": precision_score(y_true, y_pred),
+        "accuracy": accuracy_score(y_true, y_pred)
+    }
